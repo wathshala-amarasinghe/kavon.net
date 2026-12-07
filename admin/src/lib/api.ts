@@ -313,16 +313,17 @@ export async function login(credentials: any) {
   return data;
 }
 
-export async function getAdminSession(token: string) {
+export async function getAdminSession(token: string, signal: AbortSignal) {
   const res = await fetch(`${API_URL}/auth/me`, {
     headers: { 'Authorization': `Bearer ${token}` },
     cache: 'no-store',
+    signal,
   });
 
-  if (!res.ok) throw await apiError(res, 'Administrative session expired');
+  if (res.status === 401 || res.status === 403) return null;
+  if (!res.ok) throw await apiError(res, 'Could not verify the admin session');
   const user = await res.json();
-  if (user.role !== 'admin') throw new Error('Administrative access is required');
-  return user;
+  return user?.role === 'admin' ? user : null;
 }
 
 // --- FILE UPLOAD ---

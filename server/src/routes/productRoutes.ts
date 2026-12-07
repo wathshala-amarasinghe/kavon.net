@@ -15,6 +15,7 @@ interface ProductPayload {
     colors?: Array<{ name?: string; hex?: string; img?: string }>;
     sizes?: Array<{ label?: string; stock?: number | string }>;
     isNewDrop?: boolean;
+    isBestSeller?: boolean;
 }
 
 const normalizeProductPayload = (body: ProductPayload) => {
@@ -57,6 +58,7 @@ const normalizeProductPayload = (body: ProductPayload) => {
         sizes,
         stock: sizes.reduce((total: number, size) => total + size.stock, 0),
         isNewDrop: body.isNewDrop !== false,
+        ...(typeof body.isBestSeller === 'boolean' ? { isBestSeller: body.isBestSeller } : {}),
     };
 };
 
@@ -225,7 +227,7 @@ router.get("/", async (req, res) => {
         }
 
         if (isBestSeller === 'true') {
-            query.salesCount = { $gt: 0 }; // Temporarily lowering to show items easily
+            query.$and = [{ $or: [{ isBestSeller: true }, { salesCount: { $gt: 0 } }] }];
         }
 
         if (inStock === 'true') {
@@ -234,7 +236,7 @@ router.get("/", async (req, res) => {
 
         // 4. Sorting Logic
         let sortQuery: any = isBestSeller === 'true'
-            ? { salesCount: -1, createdAt: -1 }
+            ? { isBestSeller: -1, salesCount: -1, createdAt: -1 }
             : { createdAt: -1 };
         if (sort === "price_asc") sortQuery = { price: 1 };
         else if (sort === "price_desc") sortQuery = { price: -1 };

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
@@ -92,46 +92,69 @@ function SidebarContent({ pathname, onLogout }: { pathname: string; onLogout: ()
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [isAuthLoading, setIsAuthLoading] = useState(true);
+  const [authStatus, setAuthStatus] = useState<'checking' | 'authorized' | 'unavailable'>('checking');
+  const [authAttempt, setAuthAttempt] = useState(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const handleLogout = useCallback(() => {
+    localStorage.removeItem('kavon-admin-token');
+    localStorage.removeItem('kavon-admin-user');
+    router.replace('/login');
+  }, [router]);
 
   useEffect(() => {
     const token = localStorage.getItem('kavon-admin-token');
     if (!token) {
-      router.replace('/login');
+      handleLogout();
       return;
     }
 
-    let isActive = true;
-    getAdminSession(token)
-      .then((user) => {
-        if (!isActive) return;
-        localStorage.setItem('kavon-admin-user', JSON.stringify(user));
-        setIsAuthLoading(false);
-      })
-      .catch(() => {
-        localStorage.removeItem('kavon-admin-token');
-        localStorage.removeItem('kavon-admin-user');
-        router.replace('/login');
-      });
+    const controller = new AbortController();
+    const checkSession = async () => {
+      try {
+        const user = await getAdminSession(token, controller.signal);
+        if (controller.signal.aborted) return;
 
-    return () => {
-      isActive = false;
+        if (!user) {
+          handleLogout();
+          return;
+        }
+
+        localStorage.setItem('kavon-admin-user', JSON.stringify(user));
+        setAuthStatus('authorized');
+      } catch {
+        if (!controller.signal.aborted) setAuthStatus('unavailable');
+      }
     };
-  }, [router]);
+
+    void checkSession();
+    return () => controller.abort();
+  }, [authAttempt, handleLogout]);
 
   // Close mobile menu on route change
   useEffect(() => {
     setIsMobileMenuOpen(false);
   }, [pathname]);
 
-  const handleLogout = () => {
-    localStorage.removeItem('kavon-admin-token');
-    localStorage.removeItem('kavon-admin-user');
-    router.push('/login');
-  };
+  if (authStatus === 'unavailable') {
+    return (
+      <div className="min-h-screen bg-black flex flex-col items-center justify-center gap-4 p-6 text-white">
+        <p>Could not verify your admin session. Check that the backend is running.</p>
+        <button
+          type="button"
+          className="border border-brand-volt px-4 py-2 text-brand-volt"
+          onClick={() => {
+            setAuthStatus('checking');
+            setAuthAttempt((attempt) => attempt + 1);
+          }}
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
-  if (isAuthLoading) {
+  if (authStatus === 'checking') {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">

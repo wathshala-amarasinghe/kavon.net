@@ -33,6 +33,7 @@ export default function ProductForm({ isOpen, onClose, onSubmit, initialData, ti
             { label: 'XL', stock: 0 }
         ],
         isNewDrop: true,
+        isBestSeller: false,
     });
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
@@ -72,6 +73,7 @@ export default function ProductForm({ isOpen, onClose, onSubmit, initialData, ti
                     { label: 'XL', stock: 0 }
                 ],
                 isNewDrop: true,
+                isBestSeller: false,
             });
         }
     }, [initialData, isOpen]);
@@ -470,10 +472,29 @@ export default function ProductForm({ isOpen, onClose, onSubmit, initialData, ti
                                     </div>
                                     <button 
                                         type="button"
+                                        role="switch"
+                                        aria-label="New Drop Status"
+                                        aria-checked={Boolean(formData.isNewDrop)}
                                         onClick={() => setFormData({...formData, isNewDrop: !formData.isNewDrop})}
                                         className={`w-12 h-6 rounded-full p-1 transition-all ${formData.isNewDrop ? 'bg-brand-volt' : 'bg-white/10'}`}
                                     >
                                         <div className={`w-4 h-4 rounded-full bg-black transition-all ${formData.isNewDrop ? 'translate-x-6' : 'translate-x-0'}`} />
+                                    </button>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <div className="space-y-1">
+                                        <p className="font-bold text-xs uppercase tracking-wider text-white/80">Best Sellers</p>
+                                        <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest">Feature on the storefront</p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        role="switch"
+                                        aria-label="Feature in Best Sellers"
+                                        aria-checked={Boolean(formData.isBestSeller)}
+                                        onClick={() => setFormData({...formData, isBestSeller: !formData.isBestSeller})}
+                                        className={`w-12 h-6 rounded-full p-1 transition-all ${formData.isBestSeller ? 'bg-brand-volt' : 'bg-white/10'}`}
+                                    >
+                                        <div className={`w-4 h-4 rounded-full bg-black transition-all ${formData.isBestSeller ? 'translate-x-6' : 'translate-x-0'}`} />
                                     </button>
                                 </div>
                             </div>

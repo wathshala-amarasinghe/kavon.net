@@ -12,6 +12,7 @@ export interface IProduct extends Document {
     sizes: { label: string; stock: number }[];
     stock: number;
     isNewDrop: boolean;
+    isBestSeller: boolean;
     salesCount: number;
     rating: number;
     numReviews: number;
@@ -61,6 +62,7 @@ const ProductSchema: Schema = new Schema(
         },
         stock: { type: Number, required: true, min: 0, default: 0 },
         isNewDrop: { type: Boolean, default: true },
+        isBestSeller: { type: Boolean, default: false },
         salesCount: { type: Number, min: 0, default: 0 },
         rating: { type: Number, min: 0, max: 5, default: 0 },
         numReviews: { type: Number, min: 0, default: 0 },
