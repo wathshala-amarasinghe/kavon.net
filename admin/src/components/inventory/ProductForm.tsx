@@ -250,7 +250,7 @@ export default function ProductForm({ isOpen, onClose, onSubmit, initialData, ti
                                             type="number"
                                             min="0"
                                             step="0.01"
-                                            value={formData.originalPrice}
+                                            value={formData.originalPrice ?? ''}
                                             onChange={(e) => setFormData({...formData, originalPrice: e.target.value === '' ? '' : Number(e.target.value)})}
                                             className="w-full bg-black/40 border border-white/5 p-4 font-mono text-xs focus:border-brand-volt outline-none transition-all"
                                             placeholder="Optional"
