@@ -186,6 +186,19 @@ export async function updateUserRole(id: string, role: string, token: string) {
 
 // --- CAMPAIGN MANAGEMENT ---
 
+export interface CampaignInput {
+  name: string;
+  description: string;
+  startDate: string;
+  endDate: string;
+  status: string;
+  products: string[];
+}
+
+export function getCampaignBannerUrl(url: string) {
+  return url.startsWith('/api/campaigns/') ? API_URL + url.slice('/api'.length) : url;
+}
+
 export async function getCampaigns(token: string) {
   const res = await fetch(`${API_URL}/campaigns/admin`, {
     headers: { 'Authorization': `Bearer ${token}` },
@@ -195,24 +208,28 @@ export async function getCampaigns(token: string) {
   return res.json();
 }
 
-export async function createCampaign(campaignData: any, token: string) {
-  const res = await fetch(`${API_URL}/campaigns`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-    body: JSON.stringify(campaignData),
-  });
-  if (!res.ok) throw await apiError(res, "Campaign initialization failed");
+async function saveCampaign(path: string, method: "POST" | "PUT", data: CampaignInput, token: string, banner?: File) {
+  const headers = new Headers({ Authorization: `Bearer ${token}` });
+  let body: FormData | string;
+  if (banner) {
+    body = new FormData();
+    body.set("data", JSON.stringify(data));
+    body.set("banner", banner);
+  } else {
+    headers.set("Content-Type", "application/json");
+    body = JSON.stringify(data);
+  }
+  const res = await fetch(`${API_URL}${path}`, { method, headers, body });
+  if (!res.ok) throw await apiError(res, "Could not save campaign");
   return res.json();
 }
 
-export async function updateCampaign(id: string, campaignData: any, token: string) {
-  const res = await fetch(`${API_URL}/campaigns/${id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-    body: JSON.stringify(campaignData),
-  });
-  if (!res.ok) throw await apiError(res, "Campaign modification failed");
-  return res.json();
+export function createCampaign(data: CampaignInput, token: string, banner?: File) {
+  return saveCampaign("/campaigns", "POST", data, token, banner);
+}
+
+export function updateCampaign(id: string, data: CampaignInput, token: string, banner?: File) {
+  return saveCampaign(`/campaigns/${id}`, "PUT", data, token, banner);
 }
 
 export async function deleteCampaign(id: string, token: string) {

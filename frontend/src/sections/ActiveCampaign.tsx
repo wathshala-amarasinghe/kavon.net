@@ -95,6 +95,15 @@ export function ActiveCampaign({ campaign }: { campaign: Campaign }) {
                         <span className="font-mono text-[12px] uppercase tracking-[0.4em]">Active Campaign</span>
                     </div>
 
+                    {campaign.bannerImage && (
+                        <img
+                            src={getImageUrl(campaign.bannerImage)}
+                            alt={`${campaign.name} banner`}
+                            className="aspect-video w-full border border-white/10 object-cover"
+                            loading="lazy"
+                        />
+                    )}
+
                     <div className="space-y-6">
                         <h2 className="text-5xl md:text-7xl font-black uppercase italic tracking-tighter leading-[0.9]">
                             {campaign.name}

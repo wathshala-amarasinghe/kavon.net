@@ -8,6 +8,8 @@ export interface ICampaign extends Document {
     status: 'Scheduled' | 'Active' | 'Completed';
     products: mongoose.Types.ObjectId[];
     bannerImage: string;
+    bannerData?: Buffer;
+    bannerContentType?: string;
 }
 
 const CampaignSchema: Schema = new Schema(
@@ -25,9 +27,19 @@ const CampaignSchema: Schema = new Schema(
             type: mongoose.Schema.Types.ObjectId,
             ref: 'Product'
         }],
-        bannerImage: { type: String, trim: true }
+        bannerImage: { type: String, trim: true },
+        bannerData: { type: Buffer, select: false },
+        bannerContentType: { type: String, select: false }
     },
-    { timestamps: true }
+    {
+        timestamps: true,
+        toJSON: {
+            transform: (_campaign, result) => {
+                delete result.bannerData;
+                delete result.bannerContentType;
+            },
+        },
+    }
 );
 
 export default mongoose.models.Campaign || mongoose.model<ICampaign>('Campaign', CampaignSchema);

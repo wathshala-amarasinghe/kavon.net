@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Zap, Plus, Clock, Target, Calendar, Edit2, Trash2, ExternalLink } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { getCampaigns, createCampaign, updateCampaign, deleteCampaign } from '@/lib/api';
+import { getCampaigns, createCampaign, updateCampaign, deleteCampaign, getCampaignBannerUrl, type CampaignInput } from '@/lib/api';
 import CampaignForm from '@/components/drops/CampaignForm';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 
@@ -32,19 +32,20 @@ export default function DropsPage() {
         fetchCampaigns();
     }, []);
 
-    const handleSubmit = async (formData: any) => {
+    const handleSubmit = async (formData: CampaignInput, banner?: File) => {
         const token = localStorage.getItem('kavon-admin-token') || "";
         try {
             if (editingCampaign) {
-                await updateCampaign(editingCampaign._id, formData, token);
+                await updateCampaign(editingCampaign._id, formData, token, banner);
                 toast.success("CAMPAIGN_MODIFIED");
             } else {
-                await createCampaign(formData, token);
+                await createCampaign(formData, token, banner);
                 toast.success("CAMPAIGN_INITIALIZED");
             }
             void fetchCampaigns();
         } catch (error) {
-            toast.error("SYNCHRONIZATION_ERROR");
+            toast.error(error instanceof Error ? error.message : "Could not save campaign");
+            throw error;
         }
     };
 
@@ -158,7 +159,7 @@ export default function DropsPage() {
 
                             {campaign.bannerImage && (
                                 <div className="w-full h-32 bg-black border border-white/5 overflow-hidden">
-                                    <img src={campaign.bannerImage} className="w-full h-full object-cover opacity-60" alt="" />
+                                    <img src={getCampaignBannerUrl(campaign.bannerImage)} className="w-full h-full object-cover opacity-60" alt="" />
                                 </div>
                             )}
                         </div>

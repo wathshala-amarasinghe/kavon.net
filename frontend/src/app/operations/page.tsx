@@ -6,6 +6,7 @@ import { Play, Shield, Radio, Target, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 
 import { getCampaigns } from '@/lib/api';
+import { getImageUrl } from '@/lib/utils';
 import { Campaign } from '@/sections/ActiveCampaign';
 
 export default function OperationsPage() {
@@ -106,8 +107,7 @@ export default function OperationsPage() {
                                 className="flex-1 relative group overflow-hidden"
                             >
                                 <div className="absolute inset-0 bg-brand-volt/10 opacity-0 group-hover:opacity-100 transition-all duration-700 z-10" />
-                                { }
-<img src={op.bannerImage || "/images/new_drops/drop_1.jpeg"} alt={op.name} className="w-full aspect-[4/5] object-cover transition-all duration-1000 group-hover:scale-105" />
+                                <img src={getImageUrl(op.bannerImage || "/images/new_drops/drop_1.jpeg")} alt={op.name} className="w-full aspect-[4/5] object-cover transition-all duration-1000 group-hover:scale-105" />
 
                                 <div className="absolute top-0 left-0 p-4 z-20 border-r border-b border-white/10 bg-black/40 backdrop-blur-md">
                                     <span className="font-mono text-[10px] text-brand-volt tracking-tight uppercase">MISSION_{String(i + 1).padStart(3, '0')}</span>

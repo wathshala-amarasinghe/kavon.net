@@ -3,13 +3,23 @@
 import React, { useState, useEffect } from 'react';
 import { X, Save, Calendar, Type, FileText, Image as ImageIcon, Package } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { getAllProducts } from '@/lib/api';
+import { getAllProducts, getCampaignBannerUrl, type CampaignInput } from '@/lib/api';
 import toast from 'react-hot-toast';
+
+const bannerTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const maxBannerBytes = 4 * 1024 * 1024;
+
+function toLocalDateTime(value: string | undefined) {
+    if (!value) return '';
+    const date = new Date(value);
+    const localTime = date.getTime() - date.getTimezoneOffset() * 60_000;
+    return Number.isFinite(localTime) ? new Date(localTime).toISOString().slice(0, 16) : '';
+}
 
 interface CampaignFormProps {
     isOpen: boolean;
     onClose: () => void;
-    onSubmit: (data: any) => Promise<void>;
+    onSubmit: (data: CampaignInput, banner?: File) => Promise<void>;
     initialData?: any;
     title: string;
 }
@@ -21,21 +31,27 @@ export default function CampaignForm({ isOpen, onClose, onSubmit, initialData, t
         startDate: '',
         endDate: '',
         status: 'Scheduled',
-        bannerImage: '',
         products: [] as string[]
     });
     const [availableProducts, setAvailableProducts] = useState<any[]>([]);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [banner, setBanner] = useState<{ file: File; preview: string }>();
+    const existingBanner = initialData?.bannerImage ? getCampaignBannerUrl(initialData.bannerImage) : '';
+    const preview = banner?.preview || existingBanner;
 
     useEffect(() => {
+        if (banner) return () => URL.revokeObjectURL(banner.preview);
+    }, [banner]);
+
+    useEffect(() => {
+        setBanner(undefined);
         if (initialData) {
             setFormData({
                 name: initialData.name || '',
                 description: initialData.description || '',
-                startDate: initialData.startDate ? new Date(initialData.startDate).toISOString().slice(0, 16) : '',
-                endDate: initialData.endDate ? new Date(initialData.endDate).toISOString().slice(0, 16) : '',
+                startDate: toLocalDateTime(initialData.startDate),
+                endDate: toLocalDateTime(initialData.endDate),
                 status: initialData.status || 'Scheduled',
-                bannerImage: initialData.bannerImage || '',
                 products: Array.isArray(initialData.products)
                     ? initialData.products.map((product: any) => typeof product === 'string' ? product : product._id).filter(Boolean)
                     : []
@@ -47,7 +63,6 @@ export default function CampaignForm({ isOpen, onClose, onSubmit, initialData, t
                 startDate: '',
                 endDate: '',
                 status: 'Scheduled',
-                bannerImage: '',
                 products: []
             });
         }
@@ -65,11 +80,29 @@ export default function CampaignForm({ isOpen, onClose, onSubmit, initialData, t
         if (isOpen) fetchProducts();
     }, [isOpen]);
 
+    const selectBanner = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const input = event.currentTarget;
+        const file = input.files?.[0];
+        input.value = '';
+        if (!file) return;
+        if (!bannerTypes.includes(file.type) || file.size === 0) {
+            toast.error('Choose a JPG, PNG, WebP or GIF image');
+            return;
+        }
+        if (file.size > maxBannerBytes) {
+            toast.error('Campaign banner must be 4 MB or smaller');
+            return;
+        }
+        setBanner({ file, preview: URL.createObjectURL(file) });
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (isSubmitting) return;
 
-        if (new Date(formData.endDate) <= new Date(formData.startDate)) {
+        const start = new Date(formData.startDate);
+        const end = new Date(formData.endDate);
+        if (!(end > start)) {
             alert('Deployment end must be later than deployment start.');
             return;
         }
@@ -80,7 +113,7 @@ export default function CampaignForm({ isOpen, onClose, onSubmit, initialData, t
         }
         setIsSubmitting(true);
         try {
-            await onSubmit(formData);
+            await onSubmit({ ...formData, startDate: start.toISOString(), endDate: end.toISOString() }, banner?.file);
             onClose();
         } catch (error) {
             console.error(error);
@@ -98,7 +131,7 @@ export default function CampaignForm({ isOpen, onClose, onSubmit, initialData, t
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    onClick={onClose}
+                    onClick={isSubmitting ? undefined : onClose}
                     className="absolute inset-0 bg-black/90 backdrop-blur-md" 
                 />
                 
@@ -115,7 +148,7 @@ export default function CampaignForm({ isOpen, onClose, onSubmit, initialData, t
                             </div>
                             <h2 className="text-2xl font-black italic uppercase tracking-tighter">{title}</h2>
                         </div>
-                        <button onClick={onClose} className="text-white/40 hover:text-white transition-colors">
+                        <button type="button" onClick={onClose} disabled={isSubmitting} aria-label="Close campaign form" className="text-white/40 hover:text-white transition-colors">
                             <X size={24} />
                         </button>
                     </div>
@@ -188,16 +221,30 @@ export default function CampaignForm({ isOpen, onClose, onSubmit, initialData, t
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="font-mono text-[10px] text-white/40 uppercase tracking-widest flex items-center gap-2">
-                                        <ImageIcon size={12} /> Visual_Asset_URL
+                                    <label htmlFor="campaign-banner" className="font-mono text-[10px] text-white/40 uppercase tracking-widest flex items-center gap-2">
+                                        <ImageIcon size={12} /> Campaign banner
                                     </label>
-                                    <input 
-                                        type="text" 
-                                        value={formData.bannerImage}
-                                        onChange={(e) => setFormData({...formData, bannerImage: e.target.value})}
-                                        className="w-full bg-black/40 border border-white/5 p-4 font-mono text-xs focus:border-brand-volt outline-none"
-                                        placeholder="/images/campaigns/..."
+                                    {preview && (
+                                        <img src={preview} alt="Campaign banner preview" className="aspect-video w-full border border-white/10 object-cover" />
+                                    )}
+                                    <input
+                                        id="campaign-banner"
+                                        type="file"
+                                        accept={bannerTypes.join(",")}
+                                        onChange={selectBanner}
+                                        disabled={isSubmitting}
+                                        aria-describedby="campaign-banner-help"
+                                        className="block w-full border border-white/10 bg-black/40 p-2 font-mono text-xs text-white/70 file:mr-3 file:cursor-pointer file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-white focus-visible:outline focus-visible:outline-brand-volt disabled:opacity-50"
                                     />
+                                    <p id="campaign-banner-help" className="font-mono text-[10px] text-white/50">JPG, PNG, WebP or GIF. Up to 4 MB.</p>
+                                    {banner && (
+                                        <div className="flex items-center justify-between gap-3 text-xs">
+                                            <span className="truncate" title={banner.file.name}>{banner.file.name}</span>
+                                            <button type="button" onClick={() => setBanner(undefined)} disabled={isSubmitting} className="shrink-0 text-white/70 underline">
+                                                Clear selection
+                                            </button>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -230,6 +277,7 @@ export default function CampaignForm({ isOpen, onClose, onSubmit, initialData, t
                             <button 
                                 type="button" 
                                 onClick={onClose}
+                                disabled={isSubmitting}
                                 className="px-8 py-4 border border-white/10 font-black uppercase text-[11px] tracking-widest hover:bg-white hover:text-black transition-all"
                             >
                                 Abort
@@ -239,7 +287,7 @@ export default function CampaignForm({ isOpen, onClose, onSubmit, initialData, t
                                 disabled={isSubmitting}
                                 className="px-8 py-4 bg-brand-volt text-black font-black uppercase text-[11px] tracking-widest hover:brightness-110 transition-all flex items-center gap-2 disabled:opacity-50"
                             >
-                                <Save size={16} /> {isSubmitting ? 'SYNCHRONIZING...' : 'Authorize_Deployment'}
+                                <Save size={16} /> {isSubmitting ? 'Saving campaign…' : 'Authorize_Deployment'}
                             </button>
                         </div>
                     </form>

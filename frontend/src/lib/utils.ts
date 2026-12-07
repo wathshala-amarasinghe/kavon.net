@@ -39,7 +39,7 @@ export function getImageUrl(url: string | undefined | null) {
         (process.env.NODE_ENV === 'development' ? "http://localhost:5000" : "")
     ).replace(/\/$/, '');
     
-    if (url.startsWith('/uploads')) {
+    if (url.startsWith('/uploads') || url.startsWith('/api/campaigns/')) {
         return `${backendUrl}${url}`;
     }
     
